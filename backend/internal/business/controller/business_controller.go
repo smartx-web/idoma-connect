@@ -282,3 +282,42 @@ func (bc *BusinessController) GetRejectedBusinesses(c *gin.Context) {
 		"data":    businesses,
 	})
 }
+
+
+// DeleteBusiness permanently removes a business listing. This handler is
+// only registered behind the admin authentication middleware.
+func (bc *BusinessController) DeleteBusiness(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Invalid business ID",
+		})
+		return
+	}
+
+	deleted, err := bc.Repository.DeleteBusiness(
+		c.Request.Context(),
+		uint(id),
+	)
+	if err != nil {
+		c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"message": "Failed to delete business",
+		})
+		return
+	}
+	if !deleted {
+		c.JSON(http.StatusNotFound, gin.H{
+			"success": false,
+			"message": "Business not found",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "Business deleted successfully",
+	})
+}
