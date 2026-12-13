@@ -8,7 +8,7 @@ const slides =
 const dots =
     document.querySelectorAll(".spotlight-dot");
 
-const SLIDE_DURATION = 8000;
+const SLIDE_DURATION = 5000;
 
 let currentSlide = 0;
 let slideTimer;
