@@ -238,6 +238,11 @@ func SetupRouter(db *pgxpool.Pool) *gin.Engine {
 				businessController.GetRejectedBusinesses,
 			)
 
+			admin.DELETE(
+				"/businesses/:id",
+				businessController.DeleteBusiness,
+			)
+
 			admin.GET(
 				"/businesses/pending",
 				businessController.GetPendingBusinesses,
