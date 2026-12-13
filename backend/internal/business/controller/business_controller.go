@@ -254,10 +254,19 @@ func (bc *BusinessController) GetApprovedBusinesses(c *gin.Context) {
 		return
 	}
 
+	// Defensive filter: never expose pending or rejected records in the
+	// approved-business response, even if the repository returns unexpected rows.
+	approvedBusinesses := make([]model.Business, 0, len(businesses))
+	for _, business := range businesses {
+		if strings.EqualFold(strings.TrimSpace(business.Status), "approved") {
+			approvedBusinesses = append(approvedBusinesses, business)
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"count":   len(businesses),
-		"data":    businesses,
+		"count":   len(approvedBusinesses),
+		"data":    approvedBusinesses,
 	})
 }
 
