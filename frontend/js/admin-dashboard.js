@@ -132,6 +132,79 @@ function showDashboardError() {
     activityList.appendChild(errorMessage);
 }
 
+function renderApprovedBusinesses(result) {
+    const list = document.getElementById("approvedBusinessesList");
+    if (!list) return;
+    list.replaceChildren();
+    if (!Array.isArray(result?.data)) {
+        list.textContent = "Unable to load approved businesses. Refresh to try again.";
+        return;
+    }
+    if (result.data.length === 0) {
+        list.textContent = "There are no approved businesses in the directory.";
+        return;
+    }
+
+    result.data.forEach(business => {
+        const item = document.createElement("div");
+        item.className = "activity-item";
+        item.style.gap = "16px";
+        item.style.flexWrap = "wrap";
+
+        const detail = document.createElement("span");
+        detail.textContent = [business.name, business.category, business.lga]
+            .filter(Boolean).join(" · ");
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Delete";
+        remove.setAttribute("aria-label", "Delete " + business.name);
+        remove.style.cssText = "background:#dc3545;color:#fff;border:0;border-radius:7px;padding:9px 14px;font-weight:600;cursor:pointer";
+        remove.addEventListener("click", () => deleteBusiness(business.id, business.name, remove));
+
+        item.appendChild(detail);
+        item.appendChild(remove);
+        list.appendChild(item);
+    });
+}
+
+async function deleteBusiness(id, name, button) {
+    const confirmed = window.confirm(
+        'Permanently delete "' + name + '" from the IDOMA-CONNECT directory? This action cannot be undone.'
+    );
+    if (!confirmed) return;
+
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    try {
+        const headers = getAuthHeaders();
+        if (!headers) return;
+
+        const response = await fetch(API + "/admin/businesses/" + encodeURIComponent(id), {
+            method: "DELETE",
+            headers
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            redirectToLogin();
+            return;
+        }
+
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || "Failed to delete business.");
+        }
+
+        await loadDashboard();
+    } catch (error) {
+        console.error("Business deletion failed:", error);
+        window.alert(error.message || "Unable to delete this business. Please try again.");
+        button.disabled = false;
+        button.textContent = "Delete";
+    }
+}
+
 function renderPendingBusinesses(result) {
     const list = document.getElementById("pendingBusinessesList");
     if (!list) return;
@@ -175,6 +248,7 @@ async function loadDashboard() {
         setCount(rejectedCount, rejected ? rejected.count : "Unavailable");
         setCount(happeningsCount, happeningStats ? happeningStats?.data?.total : "Unavailable");
         renderPendingBusinesses(pending);
+        renderApprovedBusinesses(approved);
         renderActivity(happeningStats, pending);
         if (results.some(result => result.status === "rejected")) {
             showDashboardError();
