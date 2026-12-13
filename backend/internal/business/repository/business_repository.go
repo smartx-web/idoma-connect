@@ -428,3 +428,20 @@ func (r *BusinessRepository) UpdateBusinessStatus(
 
 // Keep strings imported for future repository search helpers.
 var _ = strings.TrimSpace
+
+
+// DeleteBusiness permanently removes a business listing by ID.
+func (r *BusinessRepository) DeleteBusiness(
+	ctx context.Context,
+	id uint,
+) (bool, error) {
+	result, err := r.DB.Exec(
+		ctx,
+		"DELETE FROM businesses WHERE id = $1",
+		id,
+	)
+	if err != nil {
+		return false, err
+	}
+	return result.RowsAffected() > 0, nil
+}
